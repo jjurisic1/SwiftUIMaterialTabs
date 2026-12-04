@@ -150,7 +150,7 @@ class ScrollModel<Tab> where Tab: Hashable {
     /// view's visible part, so its height comes off the margin too.
     private func configureBottomMargin() {
         guard let headerModel, let contentSize else { return }
-        let tabBottomBar = max(0, bottomInset - headerModel.headerContext.safeArea.bottom)
+        let tabBottomBar = tabBottomBar(in: headerModel)
         let margin = anchoredToBottom
             ? 0
             : max(0, headerModel.height - contentSize.height - headerModel.headerContext.minTotalHeight - tabBottomBar)
@@ -159,6 +159,12 @@ class ScrollModel<Tab> where Tab: Hashable {
         if margin != bottomMargin {
             bottomMargin = margin
         }
+    }
+
+    /// The height of a bar the tab adds under its own scroll view (`safeAreaInset(edge: .bottom)`): the scroll view's
+    /// bottom inset less the container's safe area.
+    private func tabBottomBar(in headerModel: HeaderModel<Tab>) -> CGFloat {
+        max(0, bottomInset - headerModel.headerContext.safeArea.bottom)
     }
 
     // MARK: Adjusting scroll and header state
@@ -204,7 +210,9 @@ class ScrollModel<Tab> where Tab: Hashable {
         }
         headerModel.contentOffsetChanged(contentOffset)
         isSyncingWithHeader = true
-        let unitPointY = (headerModel.headerContext.maxOffset - contentOffset) / (headerModel.safeHeight - 1)
+        // The anchor is a share of this scroll view's visible height, which a bar the tab adds itself shortens.
+        let tabBottomBar = tabBottomBar(in: headerModel)
+        let unitPointY = (headerModel.headerContext.maxOffset - contentOffset) / (headerModel.safeHeight - tabBottomBar - 1)
         let syncAnchor = UnitPoint(x: UnitPoint.top.x, y: unitPointY)
         // The container animates tab selection; an animated write would sweep the offset through values that the
         // header then follows.
